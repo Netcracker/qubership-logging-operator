@@ -63,7 +63,7 @@ require (
 	sigs.k8s.io/yaml v1.6.0
 )
 
-require github.com/Netcracker/qubership-logging-operator/api v0.0.0-20261129061637-63895a452bc3
+require github.com/Netcracker/qubership-logging-operator/api v0.0.0-20261130050522-84b1bbbcd48e
 
 require (
 	github.com/fsnotify/fsnotify v1.9.0 // indirect

@@ -329,8 +329,10 @@ during an upgrade until you verify that Helm has deleted them.
 * Keep `create` and `update` on `monitoring.coreos.com/podmonitors` even if Helm renders no PodMonitor.
   The operator Role always grants these permissions.
 * Fluent Bit requires `create`, `get`, `patch`, and `delete` on `monitoring.coreos.com/prometheusrules`.
-* Graylog requires the same verbs on `monitoring.coreos.com/servicemonitors` and, if enabled,
-  `networking.k8s.io/ingresses` or `gateway.networking.k8s.io/httproutes`.
+* When `graylog.install=true`, grant `create`, `get`, `patch`, and `delete` on `monitoring.coreos.com/servicemonitors`.
+  Grant the same verbs on `networking.k8s.io/ingresses` when `graylog.createIngress=true` (the default) and on
+  `gateway.networking.k8s.io/httproutes` when `graylog.httpRoute.install=true`. These settings are independent.
+  If both are enabled, grant permissions for both resources.
 * For cert-manager, grant the same verbs on `cert-manager.io/issuers` and `cert-manager.io/certificates`
   only when the chart creates those resources.
 * With `integrationTests.install=true`, add `get` and `list` on `deployments/scale` and `statefulsets/scale` in

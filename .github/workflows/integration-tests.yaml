@@ -212,12 +212,13 @@ jobs:
 
     - name: Install required CRDs
       run: |
-        kubectl create -f https://raw.githubusercontent.com/Netcracker/qubership-monitoring-operator/refs/tags/${{ env.monitoring_version }}/charts/qubership-monitoring-operator/charts/grafana-operator/crds/integreatly.org_grafanadashboards.yaml
-        kubectl create -f https://raw.githubusercontent.com/Netcracker/qubership-monitoring-operator/refs/tags/${{ env.monitoring_version }}/charts/qubership-monitoring-operator/charts/victoriametrics-operator/crds/monitoring.coreos.com_prometheusrules.yaml
-        kubectl create -f https://raw.githubusercontent.com/Netcracker/qubership-monitoring-operator/refs/tags/${{ env.monitoring_version }}/charts/qubership-monitoring-operator/charts/victoriametrics-operator/crds/monitoring.coreos.com_servicemonitors.yaml
-        kubectl create -f https://raw.githubusercontent.com/Netcracker/qubership-monitoring-operator/refs/tags/${{ env.monitoring_version }}/charts/qubership-monitoring-operator/charts/victoriametrics-operator/crds/monitoring.coreos.com_podmonitors.yaml
-        kubectl create -f https://raw.githubusercontent.com/Netcracker/qubership-monitoring-operator/refs/tags/${{ env.monitoring_version }}/charts/qubership-monitoring-operator/charts/victoriametrics-operator/crds/monitoring.coreos.com_scrapeconfigs.yaml
-        kubectl create -f https://raw.githubusercontent.com/Netcracker/qubership-monitoring-operator/refs/tags/${{ env.monitoring_version }}/charts/qubership-monitoring-operator/charts/victoriametrics-operator/crds/monitoring.coreos.com_alertmanagerconfigs.yaml
+        crd_base_url="https://raw.githubusercontent.com/Netcracker/qubership-monitoring-operator/refs/tags/${{ env.monitoring_version }}/charts/qubership-monitoring-crds/crds"
+        kubectl create -f "${crd_base_url}/v1alpha1.integreatly.org_grafanadashboards.yaml"
+        kubectl create -f "${crd_base_url}/monitoring.coreos.com_prometheusrules.yaml"
+        kubectl create -f "${crd_base_url}/monitoring.coreos.com_servicemonitors.yaml"
+        kubectl create -f "${crd_base_url}/monitoring.coreos.com_podmonitors.yaml"
+        kubectl create -f "${crd_base_url}/monitoring.coreos.com_scrapeconfigs.yaml"
+        kubectl create -f "${crd_base_url}/monitoring.coreos.com_alertmanagerconfigs.yaml"
 
     - name: Checkout OpenSearch repo
       if: matrix.backend == 'graylog'

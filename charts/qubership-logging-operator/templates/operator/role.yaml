@@ -13,15 +13,23 @@ rules:
   - apiGroups:
       - logging.netcracker.com
     resources:
-      - '*'
+      - loggingservices
     verbs:
-      - create
       - get
       - list
-      - patch
-      - update
       - watch
-      - delete
+  - apiGroups:
+      - logging.netcracker.com
+    resources:
+      - loggingservices/status
+    verbs:
+      - patch
+  - apiGroups:
+      - logging.netcracker.com
+    resources:
+      - loggingservices/finalizers
+    verbs:
+      - update
   - apiGroups:
       - ""
     resources:

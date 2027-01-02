@@ -259,23 +259,85 @@ please refer to the [Storage capacity planning](./storage-capacity-planning.md).
 
 #### Kubernetes
 
-To deploy Logging on Kubernetes or OpenShift, you must have at least namespace administrator privileges.
-Your permissions should include at minimum the following:
+For a namespace-scoped Helm 3 installation, ask a cluster administrator to prepare the following resources.
+
+* Create a dedicated namespace. The installer and the operator can read Secrets and manage workloads in it.
+* Install the `LoggingService` CRD and the monitoring CRDs required by the enabled components.
+* Render the chart with the target namespace, the installation values, and `createClusterAdminEntities=true`.
+  Apply only the cluster-scoped resources required by the target platform and enabled components. These include
+  ClusterRoles and ClusterRoleBindings for the operator and the enabled agents.
+* Replace `<logging-namespace>` below, create the Role, and bind it to the installer with a RoleBinding.
+
+The installer needs the permissions it delegates through the chart's Roles as well as permissions to manage the
+Helm release. The following example covers install, upgrade, and uninstall with the default components, Fluentd and
+Cloud Events Reader. Configure a log destination for Fluentd before installing the chart. The operator watches
+LoggingService resources, patches their status, and sets blocking owner references on managed resources.
 
 ```yaml
+apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
-apiVersion: rbac.authorization.k8s.io/v1beta1
 metadata:
   namespace: <logging-namespace>
   name: deploy-user-role
 rules:
-- apiGroups: ["*"]
-  resources: ["*"]
-  verbs: ["*"]
+  - apiGroups: ["logging.netcracker.com"]
+    resources: ["loggingservices"]
+    verbs: ["create", "get", "list", "patch", "watch", "delete"]
+  - apiGroups: ["logging.netcracker.com"]
+    resources: ["loggingservices/status"]
+    verbs: ["patch"]
+  - apiGroups: ["logging.netcracker.com"]
+    resources: ["loggingservices/finalizers"]
+    verbs: ["update"]
+  - apiGroups: [""]
+    resources:
+      - pods
+      - services
+      - services/finalizers
+      - configmaps
+      - secrets
+      - serviceaccounts
+      - persistentvolumeclaims
+    verbs: ["create", "get", "list", "patch", "update", "watch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/finalizers", "daemonsets", "statefulsets"]
+    verbs: ["create", "get", "list", "patch", "update", "watch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["list"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "patch", "update", "watch", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["create", "get", "patch", "delete"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["podmonitors"]
+    verbs: ["create", "get", "patch", "update", "delete"]
+  - apiGroups: ["integreatly.org"]
+    resources: ["grafanadashboards"]
+    verbs: ["create", "get", "patch", "delete"]
 ```
 
-**Note:** This is not the role that you have to create.
-It\'s just an example showing the minimal set of permissions required.
+For this setup, omit `--create-namespace` from the Helm commands below. Use `--skip-crds` and
+`--set createClusterAdminEntities=false` for both installation and upgrades. Keep the cluster-scoped resources
+in sync with the enabled components. A namespace Role cannot create or manage those resources.
+
+Adjust the example for the resources rendered by your configuration. Keep permissions for resources you disable
+during an upgrade until you verify that Helm has deleted them.
+
+* Keep `create` and `update` on `monitoring.coreos.com/podmonitors` even if Helm renders no PodMonitor.
+  The operator Role always grants these permissions.
+* Fluent Bit requires `create`, `get`, `patch`, and `delete` on `monitoring.coreos.com/prometheusrules`.
+* When `graylog.install=true`, grant `create`, `get`, `patch`, and `delete` on `monitoring.coreos.com/servicemonitors`.
+  Grant the same verbs on `networking.k8s.io/ingresses` when `graylog.createIngress=true` (the default) and on
+  `gateway.networking.k8s.io/httproutes` when `graylog.httpRoute.install=true`. These settings are independent.
+  If both are enabled, grant permissions for both resources.
+* For cert-manager, grant the same verbs on `cert-manager.io/issuers` and `cert-manager.io/certificates`
+  only when the chart creates those resources.
+* With `integrationTests.install=true`, add `get` and `list` on `deployments/scale` and `statefulsets/scale` in
+  the `apps` API group. With test status writing enabled, the installer must also have `get` and `patch` on the
+  status subresource selected by `integrationTests.statusWriting.customResourcePath`.
 
 For Kubernetes 1.25+, you **must** deploy Logging using `privileged` PSS. The logging agents require using
 `hostPath` PVs to mount directories with logs from Kubernetes/OpenShift nodes.
